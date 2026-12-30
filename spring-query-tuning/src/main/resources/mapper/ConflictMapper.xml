@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="lab.querytuning.ConflictMapper">
+
+    <!-- 같은 사람(a1, a2)의 서로 다른 예약(s1, s2)이 minOverlapMinutes 이상 겹치는지 본다 -->
+    <sql id="conflictFromView">
+          FROM booking_attendee a1
+          JOIN booking_schedule s1 ON s1.booking_id = a1.booking_id
+          JOIN booking_attendee a2 ON a2.member_id = a1.member_id
+                                  AND a2.booking_id &lt;&gt; a1.booking_id
+          JOIN booking_schedule s2 ON s2.booking_id = a2.booking_id
+          JOIN member m            ON m.id = a1.member_id
+         WHERE s1.booking_date BETWEEN #{c.from} AND #{c.to}
+           AND s2.booking_date BETWEEN #{c.from} AND #{c.to}
+           AND s2.booking_date = s1.booking_date
+           AND LEAST(s1.end_time, s2.end_time) - GREATEST(s1.start_time, s2.start_time)
+               &gt;= make_interval(mins =&gt; #{c.minOverlapMinutes})
+           <if test="c.team != null">AND m.team = #{c.team}</if>
+    </sql>
+
+    <sql id="viewColumns">
+               m.id   AS member_id,
+               m.name AS member_name,
+               m.team,
+               s1.booking_id,
+               s1.title,
+               s1.room_name,
+               s1.organizer,
+               s1.booking_date,
+               s1.start_time,
+               s1.end_time
+    </sql>
+
+    <!-- 개선 전 1: 겹치는 회의가 있는 사람 목록 -->
+    <select id="findConflictedMembers" resultType="ConflictedMember">
+        SELECT DISTINCT m.id AS member_id, m.name AS member_name, m.team
+        <include refid="conflictFromView"/>
+         ORDER BY member_name, member_id
+    </select>
+
+    <!-- 개선 전 2: 그 사람의 겹치는 회의. 사람 수만큼 불리고, 그때마다 뷰를 다시 계산한다 -->
+    <select id="findConflictsOfMember" resultType="ConflictRow">
+        SELECT DISTINCT
+        <include refid="viewColumns"/>
+        <include refid="conflictFromView"/>
+           AND a1.member_id = #{memberId}
+         ORDER BY booking_date, start_time, booking_id
+    </select>
+
+    <!-- 중간 단계: 반복 호출은 없앴지만 뷰는 여전히 s1, s2 로 두 번 계산한다 -->
+    <select id="findAllBySingleQuery" resultType="ConflictRow">
+        SELECT DISTINCT
+        <include refid="viewColumns"/>
+        <include refid="conflictFromView"/>
+         ORDER BY member_name, member_id, booking_date, start_time, booking_id
+    </select>
+
+    <!-- 개선 후: 기간 안의 뷰를 한 번만 계산해 두고 다시 쓴다 -->
+    <select id="findAllByMaterializedCte" resultType="ConflictRow">
+        WITH schedule AS MATERIALIZED (
+            SELECT *
+              FROM booking_schedule
+             WHERE booking_date BETWEEN #{c.from} AND #{c.to}
+        ), attendance AS MATERIALIZED (
+            SELECT a.member_id, s.*
+              FROM schedule s
+              JOIN booking_attendee a ON a.booking_id = s.booking_id
+        )
+        SELECT m.id   AS member_id,
+               m.name AS member_name,
+               m.team,
+               x.booking_id,
+               x.title,
+               x.room_name,
+               x.organizer,
+               x.booking_date,
+               x.start_time,
+               x.end_time
+          FROM attendance x
+          JOIN member m ON m.id = x.member_id
+         WHERE EXISTS (
+                   SELECT 1
+                     FROM attendance y
+                    WHERE y.member_id = x.member_id
+                      AND y.booking_date = x.booking_date
+                      AND y.booking_id &lt;&gt; x.booking_id
+                      AND LEAST(x.end_time, y.end_time) - GREATEST(x.start_time, y.start_time)
+                          &gt;= make_interval(mins =&gt; #{c.minOverlapMinutes})
+               )
+           <if test="c.team != null">AND m.team = #{c.team}</if>
+         ORDER BY member_name, member_id, booking_date, start_time, booking_id
+    </select>
+</mapper>

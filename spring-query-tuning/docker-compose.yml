@@ -1,0 +1,30 @@
+name: backend-lab-query
+
+services:
+  db:
+    build: ./db
+    command: ["postgres", "-c", "track_functions=all"]
+    ports: ["127.0.0.1:${DB_PORT:-15432}:5432"]
+    environment:
+      POSTGRES_DB: ${DB_NAME:-demo}
+      POSTGRES_USER: ${DB_USER:-demo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-demo}
+    healthcheck:
+      # 초기화 중인 임시 서버는 TCP를 열지 않으므로 -h 로 구분한다
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    mem_limit: 512m
+
+  # 실행: docker compose build k6 → docker compose run --rm k6
+  k6:
+    build: ./k6
+    profiles: ["load"]
+    command: ["run", "/scripts/compare.js"]
+    environment:
+      BASE_URL: ${BASE_URL:-http://host.docker.internal:18080}
+      VUS: ${VUS:-3}
+      SECONDS_PER_STRATEGY: ${SECONDS_PER_STRATEGY:-20}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    mem_limit: 256m

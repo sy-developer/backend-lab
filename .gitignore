@@ -1,0 +1,17 @@
+# 비밀값
+.env
+
+# Java
+.gradle/
+build/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# 기타
+*.log
+.idea/
+.vscode/
+.DS_Store

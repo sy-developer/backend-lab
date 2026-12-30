@@ -1,0 +1,47 @@
+{
+  "name": "nestjs-patterns",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Redis Streams 재처리, 스케줄러 중복 방지, 인덱스를 타는 날짜 조회 예제",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch",
+    "db:setup": "prisma migrate deploy && prisma db execute --file prisma/seed.sql --schema prisma/schema.prisma",
+    "pretest": "npm run build",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/swagger": "^11.2.0",
+    "@prisma/client": "^6.19.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "ioredis": "^5.8.0",
+    "prisma": "^6.19.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.0.0",
+    "jest": "^30.0.0",
+    "testcontainers": "^11.14.0",
+    "ts-jest": "^29.4.0",
+    "typescript": "^5.9.0"
+  },
+  "jest": {
+    "rootDir": "test",
+    "testRegex": "\\.spec\\.ts$",
+    "transform": { "^.+\\.ts$": "ts-jest" },
+    "testTimeout": 120000,
+    "verbose": true
+  }
+}
