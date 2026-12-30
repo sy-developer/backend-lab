@@ -1,0 +1,35 @@
+name: backend-lab-dual-write
+
+services:
+  # 지금 쓰는 DB
+  old-db:
+    build: ./db/old
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M"]
+    ports: ["127.0.0.1:${OLD_DB_PORT:-13306}:3306"]
+    environment:
+      MYSQL_DATABASE: demo
+      MYSQL_USER: demo
+      MYSQL_PASSWORD: ${DB_PASSWORD:-demo}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    healthcheck:
+      # 초기화 중인 임시 서버는 TCP를 열지 않으므로 127.0.0.1 로 구분한다
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u demo demo -e 'SELECT 1'"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    mem_limit: 512m
+
+  # 옮겨 갈 DB
+  new-db:
+    build: ./db/new
+    ports: ["127.0.0.1:${NEW_DB_PORT:-15434}:5432"]
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-demo}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demo -d demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    mem_limit: 256m

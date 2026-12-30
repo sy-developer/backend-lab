@@ -1,0 +1,15 @@
+server:
+  port: ${PORT:18083}
+  address: 127.0.0.1
+
+lab:
+  old-db:
+    jdbc-url: jdbc:mysql://localhost:${OLD_DB_PORT:13306}/demo
+    username: demo
+    password: ${DB_PASSWORD:demo}
+    maximum-pool-size: 5
+  new-db:
+    jdbc-url: jdbc:postgresql://localhost:${NEW_DB_PORT:15434}/demo
+    username: demo
+    password: ${DB_PASSWORD:demo}
+    maximum-pool-size: 5

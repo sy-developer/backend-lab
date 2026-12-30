@@ -1,0 +1,7 @@
+server:
+  port: ${PORT:18082}
+  address: 127.0.0.1
+
+lab:
+  # 막기 전 API. 비교할 때만 켠다. 기본값은 꺼짐이다.
+  unsafe-api: ${UNSAFE_API:false}

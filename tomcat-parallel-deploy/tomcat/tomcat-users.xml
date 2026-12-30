@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 로컬 예제용 계정이다. 실제 서버에서는 비밀번호를 저장소에 두지 않고 배포 도구의 비밀값으로 넘긴다. -->
+<tomcat-users xmlns="http://tomcat.apache.org/xml">
+  <user username="deploy" password="local-only" roles="manager-script"/>
+</tomcat-users>

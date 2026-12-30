@@ -1,0 +1,40 @@
+name: backend-lab-tomcat
+
+x-tomcat: &tomcat
+  build:
+    context: .
+    dockerfile: tomcat/Dockerfile
+  image: backend-lab-tomcat
+  environment:
+    CATALINA_OPTS: -Xmx128m
+    STARTUP_DELAY_MS: ${STARTUP_DELAY_MS:-5000}
+  healthcheck:
+    # 앱이 없어 404여도 Tomcat이 응답하면 준비된 것으로 본다
+    test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8080/"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+  mem_limit: 320m
+
+services:
+  # Tomcat 은 포트를 밖으로 열지 않는다. Manager 는 컨테이너 안(localhost)에서만 부른다.
+  tomcat1:
+    <<: *tomcat
+    hostname: tomcat1
+  tomcat2:
+    <<: *tomcat
+    hostname: tomcat2
+
+  nginx:
+    build: ./nginx
+    ports: ["127.0.0.1:${NGINX_PORT:-18081}:80"]
+    depends_on: [tomcat1, tomcat2]
+    mem_limit: 64m
+
+  # 요청을 계속 보내며 실패를 센다. 실행: docker compose run --rm probe 25
+  probe:
+    build: ./probe
+    profiles: ["load"]
+    environment:
+      TARGET: http://nginx/app/?delayMs=300
+    mem_limit: 192m
